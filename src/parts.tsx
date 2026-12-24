@@ -29,7 +29,8 @@ export function Screen({ title, onBack, children }: { title: string; onBack?: ()
   const { t } = useApp();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest('main')?.scrollTo(0, 0);
   }, []);
   return (
     <section className="screen">
@@ -66,11 +67,11 @@ export function Danger({ reason }: { reason?: string }) {
   );
 }
 
-export function Advice() {
+export function Advice({ heading = true }: { heading?: boolean }) {
   const { t } = useApp();
   return (
     <div className="card">
-      <h2>{t.adviceTitle}</h2>
+      {heading && <h2>{t.adviceTitle}</h2>}
       <ol className="plain-steps">
         {t.advice.map((line) => (
           <li key={line}>{line}</li>

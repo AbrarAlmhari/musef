@@ -75,7 +75,7 @@ export function App() {
     <Context.Provider value={context}>
       <header className="top">
         <button className="brand" onClick={home}>
-          {t.name}
+          <img src="/icon.svg" alt="" width="32" height="32" /> {t.name}
         </button>
         <div>
           <button className="text-button" lang={settings.lang === 'ar' ? 'en' : 'ar'} onClick={() => context.change({ lang: settings.lang === 'ar' ? 'en' : 'ar' })}>
@@ -125,7 +125,7 @@ export function App() {
           />
         ) : page === 'advice' ? (
           <Screen title={t.general} onBack={home}>
-            <Advice />
+            <Advice heading={false} />
           </Screen>
         ) : (
           <HomeScreen go={(next) => {

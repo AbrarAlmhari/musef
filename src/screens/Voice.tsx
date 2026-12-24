@@ -18,7 +18,7 @@ export function VoiceScreen({ messages, setMessages, emergency, setEmergency, on
   const [ended, setEnded] = useState<VoiceEnd | null>(null);
   const [live, setLive] = useState({ user: '', ai: '' });
   const call = useRef<VoiceCall | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Leaving the page, or tapping an ambulance link, must free the microphone for the phone call.
@@ -33,7 +33,7 @@ export function VoiceScreen({ messages, setMessages, emergency, setEmergency, on
     };
   }, []);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'end' }); // braces matter: newer browsers return a promise here, which React must not receive
+    log.current?.scrollTo(0, log.current.scrollHeight); // only the log scrolls, so the microphone button stays in view
   }, [messages, live]);
 
   const start = () => {
@@ -58,7 +58,7 @@ export function VoiceScreen({ messages, setMessages, emergency, setEmergency, on
     <Screen title={t.voiceTitle} onBack={onBack}>
       {emergency !== null && <Danger reason={emergency} />}
       <div className={`voice ${state ?? 'off'}`} role="status">
-        {state ? <Mic aria-hidden /> : <MicOff aria-hidden />}
+        <span className="mic-disc">{state ? <Mic aria-hidden /> : <MicOff aria-hidden />}</span>
         <p>{state ? t.voiceState[state] : ended ? voiceEndText(t, ended) : t.voiceReady}</p>
         {!state && ended && <p className="small">{t.micOff}</p>}
       </div>
@@ -68,13 +68,12 @@ export function VoiceScreen({ messages, setMessages, emergency, setEmergency, on
         <button className="button primary" onClick={start}>{ended && ended !== 'user' ? t.retry : t.startTalking}</button>
       )}
       <button className="button" onClick={onChat}>{t.continueChat}</button>
-      <div className="messages">
+      {(messages.length > 0 || live.user || live.ai) && <div className="messages voice-log" ref={log} tabIndex={0} role="log" aria-label={t.conversation}>
         {messages.map((m, i) => <p key={i} className={`message ${m.role}`} dir="auto">{m.text}</p>)}
         {live.user && <p className="message user" dir="auto">{live.user}</p>}
         {live.ai && <p className="message ai" dir="auto">{live.ai}</p>}
-      </div>
+      </div>}
       <p className="small">{t.aiNote}</p>
-      <div ref={bottom} />
     </Screen>
   );
 }

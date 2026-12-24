@@ -1,4 +1,4 @@
-import { SendHorizontal } from 'lucide-react';
+import { Mic, RotateCcw, SendHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useApp } from '../context';
 import { failureCode, makeReport, sendChat, type Failure } from '../lib/api';
@@ -26,6 +26,7 @@ export function ChatScreen({ messages, setMessages, emergency, setEmergency, new
   const [busy, setBusy] = useState<'' | 'reply' | 'summary'>('');
   const [failure, setFailure] = useState<{ code: Failure; during: 'reply' | 'summary' } | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const problem = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -33,7 +34,9 @@ export function ChatScreen({ messages, setMessages, emergency, setEmergency, new
     return () => void (mounted.current = false);
   }, []);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' }); // braces matter: newer browsers return a promise here, which React must not receive
+    // Braces matter: newer browsers return a promise here, which React must not receive.
+    if (failure) problem.current?.scrollIntoView({ block: 'start' });
+    else end.current?.scrollIntoView({ block: 'end' });
   }, [messages, busy, failure]);
 
   const fail = (error: unknown, during: 'reply' | 'summary') => {
@@ -81,26 +84,30 @@ export function ChatScreen({ messages, setMessages, emergency, setEmergency, new
   const waitingForAi = messages.at(-1)?.role === 'user';
   return (
     <Screen title={t.chat} onBack={onBack}>
+      <div className="chat-tools">
+        <button className="text-button" disabled={Boolean(busy)} onClick={onVoice}><Mic aria-hidden /> {t.switchVoice}</button>
+        {messages.length > 0 && <button className="text-button" disabled={Boolean(busy)} onClick={() => { newConversation(); setFailure(null); }}><RotateCcw aria-hidden /> {t.newChat}</button>}
+      </div>
       <div className="messages" aria-live="polite">
         <p className="message ai">{t.chatHello}</p>
         {messages.map((m, i) => <p key={i} className={`message ${m.role}`} dir="auto">{m.text}</p>)}
         {busy && <p className="status">{busy === 'reply' ? t.thinking : t.summarizing}</p>}
       </div>
       {emergency !== null && <Danger reason={emergency} />}
-      {failure && <FailureNotice code={failure.code} onRetry={() => (failure.during === 'reply' ? reply(messages) : summarize())} />}
+      {failure && (
+        <div className="stack" ref={problem}>
+          <FailureNotice code={failure.code} onRetry={() => (failure.during === 'reply' ? reply(messages) : summarize())} />
+        </div>
+      )}
       {!failure && !busy && waitingForAi && <button className="button" onClick={() => reply(messages)}>{t.retry}</button>}
 
+      {messages.some((m) => m.role === 'ai') && !busy && <button className="button" onClick={summarize}>{t.summary}</button>}
+      <p className="small">{t.aiNote}</p>
+      <div ref={end} />
       <form className="composer" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} placeholder={t.messagePlaceholder} aria-label={t.message} dir="auto" />
         <button className="icon-button filled" disabled={!text.trim() || Boolean(busy)} aria-label={t.send}><SendHorizontal className="flip-send" aria-hidden /></button>
       </form>
-      <p className="small">{t.aiNote}</p>
-      <div className="pair">
-        {messages.some((m) => m.role === 'user') && <button className="button" disabled={Boolean(busy)} onClick={summarize}>{t.summary}</button>}
-        <button className="button" disabled={Boolean(busy)} onClick={onVoice}>{t.switchVoice}</button>
-        {messages.length > 0 && <button className="button" disabled={Boolean(busy)} onClick={() => { newConversation(); setFailure(null); }}>{t.newChat}</button>}
-      </div>
-      <div ref={end} />
     </Screen>
   );
 }

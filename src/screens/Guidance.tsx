@@ -1,3 +1,4 @@
+import { Replace, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { failureCode, findAlternative, type Failure } from '../lib/api';
@@ -110,17 +111,19 @@ function Steps({ guidance: g, step, setStep, onDone }: { guidance: Guidance; ste
   return (
     <Screen title={g.title} onBack={() => move(step - 1)}>
       {g.urgency === 'emergency' && <p className="error strong">{t.urgency.emergency}</p>}
-      <progress max={g.steps.length} value={step + 1} aria-hidden />
+      <div className="tape" aria-hidden>{g.steps.map((_, i) => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
       <p className="step-count" ref={heading} tabIndex={-1}>{t.step(step + 1, g.steps.length)}</p>
       <p className="step-text">{current}</p>
-      <button className="button" onClick={read}>{speaking ? t.stopReading : t.readAloud}</button>
+      <div className="step-tools">
+      <button className="button" onClick={read}>{speaking ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}{speaking ? t.stopReading : t.readAloud}</button>
       {noVoice && <p className="small" role="status">{t.noVoiceForLanguage}</p>}
       <button className="button" onClick={ask} disabled={Boolean(mine && !mine.text && !mine.failure)}>
-        {mine && !mine.text && !mine.failure ? t.finding : t.missing}
+        <Replace aria-hidden />{mine && !mine.text && !mine.failure ? t.finding : t.missing}
       </button>
+      </div>
       {mine?.text && <div className="card" role="status"><h2>{t.alternative}</h2><p>{mine.text}</p><p className="small">{t.aiNote}</p></div>}
       {mine?.failure && <p className="error" role="alert">{t.failTitle}. {t.fail[mine.failure]}</p>}
-      <div className="pair">
+      <div className="step-nav">
         {step > 0 && <button className="button" onClick={() => move(step - 1)}>{t.previous}</button>}
         {step < g.steps.length - 1 ? (
           <button className="button primary" onClick={() => move(step + 1)}>{t.next}</button>

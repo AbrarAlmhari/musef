@@ -124,7 +124,7 @@ const en = {
   } satisfies Record<VoiceState, string>,
   micOff: 'The microphone is off.',
   continueChat: 'Continue in chat',
-  you: 'You',
+  conversation: 'Conversation',
   voiceEnd: {
     user: 'Conversation ended.',
     mic_denied: 'The microphone is blocked. Allow it in your browser settings, or continue in chat.',
@@ -338,7 +338,7 @@ const ar: typeof en = {
   },
   micOff: 'الميكروفون متوقف.',
   continueChat: 'تابع في المحادثة',
-  you: 'أنت',
+  conversation: 'المحادثة',
   voiceEnd: {
     user: 'انتهت المحادثة الصوتية.',
     mic_denied: 'الميكروفون محظور. اسمح به من إعدادات المتصفح، أو تابع في المحادثة.',

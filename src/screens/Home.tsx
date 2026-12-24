@@ -7,16 +7,16 @@ export function HomeScreen({ go }: { go(page: Page): void }) {
   const { t } = useApp();
   return (
     <Screen title={t.homeTitle}>
-      <div className="main-actions">
-        <button className="action" onClick={() => go('photo')}>
+      <div className="kit">
+        <button className="compartment wide" onClick={() => go('photo')}>
           <Camera aria-hidden />
           <span><strong>{t.photo}</strong>{t.photoText}</span>
         </button>
-        <button className="action" onClick={() => go('voice')}>
+        <button className="compartment" onClick={() => go('voice')}>
           <Mic aria-hidden />
           <span><strong>{t.voice}</strong>{t.voiceText}</span>
         </button>
-        <button className="action" onClick={() => go('chat')}>
+        <button className="compartment" onClick={() => go('chat')}>
           <MessageCircle aria-hidden />
           <span><strong>{t.chat}</strong>{t.chatText}</span>
         </button>

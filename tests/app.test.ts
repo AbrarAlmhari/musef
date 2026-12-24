@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callsEnabled, escapeXml, startCall, twiml } from '../local/calls';
+import { forServer } from '../src/lib/api';
+import { COUNTRIES, findCountry } from '../src/lib/countries';
+import { addSaved, deleteEverything, loadSaved, loadSettings, saveSettings } from '../src/lib/store';
+import { texts } from '../src/lib/text';
+import type { Guidance } from '../src/lib/types';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe('real calls (local demo)', () => {
+  const request = (body: unknown = { text: 'help', lang: 'en' }) =>
+    new Request('http://localhost:3000/local/calls', {
+      method: 'POST',
+      headers: { host: 'localhost:3000', origin: 'http://localhost:3000', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const FAKE = { MUSEF_LOCAL: '1', VERCEL: '', TWILIO_ACCOUNT_SID: 'fake', TWILIO_AUTH_TOKEN: 'fake', TWILIO_FROM_NUMBER: '+1555' + '0100000', DEMO_CALL_TO: '+1555' + '0100001' };
+  const set = (values: Record<string, string>) => Object.entries(values).forEach(([k, v]) => vi.stubEnv(k, v));
+
+  it('is off unless switched on, and always off when deployed', async () => {
+    const twilio = vi.fn();
+    vi.stubGlobal('fetch', twilio);
+    for (const extra of [{ ENABLE_REAL_CALLS: '' }, { ENABLE_REAL_CALLS: 'false' }, { ENABLE_REAL_CALLS: 'true', VERCEL: '1' }, { ENABLE_REAL_CALLS: 'true', MUSEF_LOCAL: '' }]) {
+      set({ ...FAKE, ...extra });
+      expect(await (await callsEnabled(new Request('http://localhost/'))).json()).toEqual({ enabled: false });
+      expect((await startCall(request())).status).toBe(403);
+    }
+    expect(twilio).not.toHaveBeenCalled();
+  });
+
+  it('refuses a number from the browser, and reports a failed call as failed', async () => {
+    set({ ...FAKE, ENABLE_REAL_CALLS: 'true' });
+    const twilio = vi.fn(async (_url: string, _init: RequestInit) => new Response('no', { status: 400 }));
+    vi.stubGlobal('fetch', twilio);
+    expect((await startCall(request({ text: 'x', lang: 'en', to: FAKE.TWILIO_FROM_NUMBER }))).status).toBe(400);
+    expect(twilio).not.toHaveBeenCalled();
+    const res = await startCall(request());
+    expect([res.status, await res.json()]).toEqual([502, { error: 'call_failed' }]);
+    expect((twilio.mock.calls[0]![1].body as URLSearchParams).get('To')).toBe(FAKE.DEMO_CALL_TO);
+  });
+
+  it('escapes text so it cannot add its own TwiML', () => {
+    expect(escapeXml(`<Dial>&"'\u0001`)).toBe('&lt;Dial&gt;&amp;&quot;&apos;');
+    const xml = twiml('</Say><Dial>123</Dial>', 'en');
+    expect(xml).not.toContain('<Dial>');
+    expect(xml.match(/<Say/g)).toHaveLength(2);
+  });
+});
+
+describe('ambulance numbers', () => {
+  it('uses 997 for Saudi Arabia, with 911 second', () => {
+    expect(findCountry('SA')).toMatchObject({ ambulance: '997', other: '911' });
+  });
+  it('has a number and a source for every country', () => {
+    for (const c of COUNTRIES) {
+      expect(c.ambulance).toMatch(/^\d{2,3}$/);
+      expect(c.source).toMatch(/^https?:\/\//);
+    }
+  });
+});
+
+describe('text', () => {
+  const flat = (value: unknown, path = ''): [string, string][] =>
+    typeof value === 'function'
+      ? [[path, String(value(...(path.endsWith('script') ? [{ awake: '', breathing: '', problem: '', place: '' }] : [1, 2])))]]
+      : typeof value === 'object'
+        ? Object.entries(value as object).flatMap(([k, v]) => flat(v, `${path}.${k}`))
+        : [[path, String(value)]];
+
+  it('has the same entries in both languages', () => {
+    expect(flat(texts.ar).map(([k]) => k)).toEqual(flat(texts.en).map(([k]) => k));
+  });
+  it('makes no false claims and has no old names', () => {
+    const all = [...flat(texts.en), ...flat(texts.ar)].map(([, v]) => v).join('\n');
+    expect(all).not.toMatch(/dispatched|confirmed|transmission|confidence|national emergency|first aid ai|aidmergency|emergency response system/i);
+  });
+});
+
+describe('browser data', () => {
+  beforeEach(() => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+      get size() { return data.size; },
+    });
+  });
+
+  it('deletes everything, including data left by the old version', () => {
+    localStorage.setItem('firstaid_ai_user_profile', '{"id_number":"1"}');
+    saveSettings({ ...loadSettings(), agreed: true });
+    addSaved({ title: 'x' } as Guidance);
+    expect(loadSaved()).toHaveLength(1);
+    expect(deleteEverything()).toBe(true);
+    expect((localStorage as unknown as { size: number }).size).toBe(0);
+  });
+  it('survives damaged data', () => {
+    localStorage.setItem('musef.settings', '{oops');
+    localStorage.setItem('musef.saved', '{"a":1}');
+    expect(loadSettings().country).toBe('SA');
+    expect(loadSaved()).toEqual([]);
+  });
+});
+
+describe('conversation sent to the server', () => {
+  it('starts with the user and keeps the newest messages', () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ role: i % 2 ? 'user' : 'ai', text: String(i) }) as const);
+    const sent = forServer(many);
+    expect(sent[0]!.role).toBe('user');
+    expect(sent.at(-1)!.text).toBe('49');
+    expect(sent.length).toBeLessThanOrEqual(40);
+    expect(forServer([{ role: 'ai', text: 'hi' }])).toEqual([]);
+  });
+});

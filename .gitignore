@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.vercel/
+_old/
+test-results/
+
+# Secrets: only the empty example may be committed
+.env
+.env.*
+!.env.example
+*.local
+
+*.log
+.DS_Store
+.vscode/
+.idea/
+.claude/

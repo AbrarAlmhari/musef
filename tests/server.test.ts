@@ -166,10 +166,10 @@ describe('honest AI answers', () => {
     expect(generateContent.mock.calls.map(([c]) => c.model)).toEqual([TEXT_MODEL, BACKUP_MODEL, BACKUP_MODEL]);
   });
 
-  it('tries an overloaded backup once more, and only once', async () => {
+  it('tries an overloaded backup twice more, then stops', async () => {
     generateContent.mockRejectedValue(new ApiError({ status: 503, message: 'busy' }));
     expect((await routes.chat(post('/api/chat', chatBody))).status).toBe(502);
-    expect(generateContent).toHaveBeenCalledTimes(3);
+    expect(generateContent).toHaveBeenCalledTimes(4);
   });
 
   it('never returns breathing or consciousness from a photo', async () => {

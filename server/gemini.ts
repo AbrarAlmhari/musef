@@ -45,7 +45,7 @@ export const resetModelChoice = () => void (skipMainUntil = 0);
 
 /**
  * Asks for JSON and checks it. A blocked, cut-off or malformed answer is an error, never a guess.
- * If the main model fails, the backup gets one try and the main model rests for a minute.
+ * If the main model fails, the backup answers and the main model rests for a minute.
  */
 export async function askForJson<T extends z.ZodType>(schema: T, system: string, contents: Content[]): Promise<z.infer<T>> {
   if (Date.now() >= skipMainUntil) {
@@ -57,17 +57,16 @@ export async function askForJson<T extends z.ZodType>(schema: T, system: string,
       skipMainUntil = Date.now() + 60_000;
     }
   }
-  const askBackup = () => askModel(BACKUP_MODEL, 15_000, schema, system, contents);
-  try {
-    return await askBackup().catch(async (error: unknown) => {
-      // "Overloaded" comes back at once and often clears at once. Other errors do not.
-      if (!(error instanceof ApiError && error.status === 503)) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      return askBackup();
-    });
-  } catch (error) {
-    throw asHttpError(error);
+  // "Overloaded" comes back at once and often clears in seconds, so wait and try again. Other errors do not clear.
+  for (const wait of [700, 2000, 0]) {
+    try {
+      return await askModel(BACKUP_MODEL, 15_000, schema, system, contents);
+    } catch (error) {
+      if (!wait || !(error instanceof ApiError && error.status === 503)) throw asHttpError(error);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
   }
+  throw new HttpError(502, 'ai_unavailable');
 }
 
 /**

@@ -1,39 +1,34 @@
-import { Bookmark, Camera, ListChecks, MessageCircle, Mic, PhoneCall } from 'lucide-react';
+import { Bookmark, Camera, ChevronRight, HeartPulse, MessageCircle, Mic, PhoneCall, type LucideIcon } from 'lucide-react';
 import type { Page } from '../App';
 import { useApp } from '../context';
 import { Screen } from '../parts';
 
 export function HomeScreen({ go }: { go(page: Page): void }) {
   const { t } = useApp();
+  const tile = (page: Page, label: string, Icon: LucideIcon) => (
+    <button className="tile" onClick={() => go(page)}>
+      <span className="icon"><Icon aria-hidden /></span>
+      {label}
+    </button>
+  );
+  const row = (page: Page, label: string, Icon: LucideIcon) => (
+    <button className="row" onClick={() => go(page)}>
+      <Icon aria-hidden />
+      <span>{label}</span>
+      <ChevronRight className="chevron" aria-hidden />
+    </button>
+  );
   return (
     <Screen title={t.homeTitle}>
-      <div className="kit">
-        <button className="compartment wide" onClick={() => go('photo')}>
-          <Camera aria-hidden />
-          <span><strong>{t.photo}</strong>{t.photoText}</span>
-        </button>
-        <button className="compartment" onClick={() => go('voice')}>
-          <Mic aria-hidden />
-          <span><strong>{t.voice}</strong>{t.voiceText}</span>
-        </button>
-        <button className="compartment" onClick={() => go('chat')}>
-          <MessageCircle aria-hidden />
-          <span><strong>{t.chat}</strong>{t.chatText}</span>
-        </button>
+      <div className="tiles">
+        {tile('photo', t.photo, Camera)}
+        {tile('voice', t.voice, Mic)}
+        {tile('chat', t.chat, MessageCircle)}
       </div>
-      <div className="more-actions">
-        <button className="row-button" onClick={() => go('advice')}>
-          <ListChecks aria-hidden />
-          <span><strong>{t.general}</strong>{t.generalText}</span>
-        </button>
-        <button className="row-button" onClick={() => go('call')}>
-          <PhoneCall aria-hidden />
-          <span><strong>{t.practice}</strong>{t.practiceText}</span>
-        </button>
-        <button className="row-button" onClick={() => go('saved')}>
-          <Bookmark aria-hidden />
-          <span><strong>{t.saved}</strong></span>
-        </button>
+      <div className="rows">
+        {row('advice', t.general, HeartPulse)}
+        {row('call', t.practice, PhoneCall)}
+        {row('saved', t.saved, Bookmark)}
       </div>
     </Screen>
   );

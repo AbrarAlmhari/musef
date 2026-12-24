@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useApp } from '../context';
 import { enterCode, failureCode, type Failure } from '../lib/api';
-import { Screen } from '../parts';
+import { Details, Screen } from '../parts';
 import { CountrySelect } from './Settings';
 
 export function WelcomeScreen() {
@@ -9,14 +9,18 @@ export function WelcomeScreen() {
   const [agreed, setAgreed] = useState(false);
   return (
     <Screen title={t.welcomeTitle}>
-      <p className="lead">{t.welcomeIntro}</p>
-      <p className="notice strong">{t.prototype}</p>
-      <h2>{t.beforeTitle}</h2>
       <ul className="facts">
-        {t.before.map((line) => (
+        {t.mainFacts.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
+      <Details title={t.beforeTitle}>
+        <ul className="facts small">
+          {t.before.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </Details>
       <CountrySelect />
       <label className="check">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />

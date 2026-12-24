@@ -4,7 +4,7 @@ import { forgetAccess } from '../lib/api';
 import { COUNTRIES, countryName } from '../lib/countries';
 import { deleteEverything } from '../lib/store';
 import type { Age } from '../lib/types';
-import { Screen } from '../parts';
+import { Details, Screen } from '../parts';
 
 export function CountrySelect() {
   const { t, settings, change } = useApp();
@@ -36,7 +36,7 @@ export function SettingsScreen({ onBack, onDeleted }: { onBack(): void; onDelete
       <CountrySelect />
       <a className="small" href={country.source} target="_blank" rel="noreferrer">{t.numbersSource}</a>
 
-      <h2>{t.aboutYou}</h2>
+      <Details title={t.aboutYou}>
       <p className="small">{t.aboutYouText}</p>
       <label className="field">
         {t.age}
@@ -49,7 +49,8 @@ export function SettingsScreen({ onBack, onDeleted }: { onBack(): void; onDelete
         <textarea rows={2} maxLength={400} value={settings.health} onChange={(e) => change({ health: e.target.value })} dir="auto" />
       </label>
 
-      <h2>{t.contactTitle}</h2>
+      </Details>
+      <Details title={t.contactTitle}>
       <p className="small">{t.contactText}</p>
       <label className="field">
         {t.contactName}
@@ -60,7 +61,8 @@ export function SettingsScreen({ onBack, onDeleted }: { onBack(): void; onDelete
         <input type="tel" maxLength={20} value={settings.contactPhone} onChange={(e) => change({ contactPhone: e.target.value })} dir="ltr" autoComplete="off" />
       </label>
 
-      <h2>{t.yourData}</h2>
+      </Details>
+      <Details title={t.yourData}>
       <p className="small">{t.yourDataText}</p>
       {asking ? (
         <div className="notice" role="alert">
@@ -74,6 +76,7 @@ export function SettingsScreen({ onBack, onDeleted }: { onBack(): void; onDelete
         <button className="button destructive" onClick={() => setAsking(true)}>{t.deleteData}</button>
       )}
       {failed && <p className="error" role="alert">{t.deleteFailed}</p>}
+      </Details>
     </Screen>
   );
 }

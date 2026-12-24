@@ -67,13 +67,13 @@ export function VoiceScreen({ messages, setMessages, emergency, setEmergency, on
       ) : (
         <button className="button primary" onClick={start}>{ended && ended !== 'user' ? t.retry : t.startTalking}</button>
       )}
-      <button className="button" onClick={onChat}>{t.continueChat}</button>
+      <button className="text-button" onClick={onChat}>{t.continueChat}</button>
       {(messages.length > 0 || live.user || live.ai) && <div className="messages voice-log" ref={log} tabIndex={0} role="log" aria-label={t.conversation}>
         {messages.map((m, i) => <p key={i} className={`message ${m.role}`} dir="auto">{m.text}</p>)}
         {live.user && <p className="message user" dir="auto">{live.user}</p>}
         {live.ai && <p className="message ai" dir="auto">{live.ai}</p>}
       </div>}
-      <p className="small">{t.aiNote}</p>
+      <p className="small center">{t.aiNote}</p>
     </Screen>
   );
 }

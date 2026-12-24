@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useApp } from '../context';
 import { analyzePhoto, failureCode, type Failure } from '../lib/api';
@@ -16,6 +17,7 @@ interface Props {
 
 export function PhotoScreen({ condition, setCondition, onBack, onResult, onChat, onLockOut }: Props) {
   const { t, settings } = useApp();
+  const [asked, setAsked] = useState(false);
   const [photo, setPhoto] = useState('');
   const [note, setNote] = useState('');
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -83,16 +85,20 @@ export function PhotoScreen({ condition, setCondition, onBack, onResult, onChat,
     }
   };
 
-  return (
-    <Screen title={t.addPhoto} onBack={onBack}>
-      <ConditionQuestions value={condition} onChange={setCondition} />
-      {inDanger(condition) && (
-        <>
-          <Danger />
-          <Advice />
-        </>
-      )}
+  if (!asked) {
+    const danger = inDanger(condition);
+    return (
+      <Screen key="condition" title={t.conditionTitle} onBack={onBack}>
+        {danger && <Danger />}
+        <ConditionQuestions value={condition} onChange={setCondition} />
+        <button className={danger ? 'button' : 'button primary'} onClick={() => setAsked(true)}>{danger ? t.continueAnyway : t.next1}</button>
+        {danger && <Advice />}
+      </Screen>
+    );
+  }
 
+  return (
+    <Screen key="photo" title={t.addPhoto} onBack={() => { setStream(null); setAsked(false); }}>
       {photo ? (
         <img className="photo" src={`data:image/jpeg;base64,${photo}`} alt={t.photoAlt} />
       ) : (
@@ -103,9 +109,10 @@ export function PhotoScreen({ condition, setCondition, onBack, onResult, onChat,
       {stream && !photo ? (
         <button className="button primary" onClick={takePhoto}>{t.takePhoto}</button>
       ) : photo ? (
-        <button className="button" disabled={busy} onClick={() => { setPhoto(''); setFailure(null); }}>{t.retake}</button>
+        <button className="text-button" disabled={busy} onClick={() => { setPhoto(''); setFailure(null); }}>{t.retake}</button>
       ) : (
-        <div className="pair">
+        <div className="stack">
+          <span className="big-icon"><Camera aria-hidden /></span>
           <button className="button primary" onClick={openCamera}>{t.openCamera}</button>
           <button className="button" onClick={() => picker.current?.click()}>{t.choosePhoto}</button>
         </div>

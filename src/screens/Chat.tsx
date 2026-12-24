@@ -1,4 +1,4 @@
-import { Mic, RotateCcw, SendHorizontal } from 'lucide-react';
+import { Mic, SendHorizontal, SquarePen } from 'lucide-react';
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useApp } from '../context';
 import { failureCode, makeReport, sendChat, type Failure } from '../lib/api';
@@ -83,11 +83,10 @@ export function ChatScreen({ messages, setMessages, emergency, setEmergency, new
 
   const waitingForAi = messages.at(-1)?.role === 'user';
   return (
-    <Screen title={t.chat} onBack={onBack}>
-      <div className="chat-tools">
-        <button className="text-button" disabled={Boolean(busy)} onClick={onVoice}><Mic aria-hidden /> {t.switchVoice}</button>
-        {messages.length > 0 && <button className="text-button" disabled={Boolean(busy)} onClick={() => { newConversation(); setFailure(null); }}><RotateCcw aria-hidden /> {t.newChat}</button>}
-      </div>
+    <Screen title={t.chat} onBack={onBack} actions={<>
+      {messages.length > 0 && <button className="icon-button" disabled={Boolean(busy)} onClick={() => { newConversation(); setFailure(null); }} aria-label={t.newChat}><SquarePen aria-hidden /></button>}
+      <button className="icon-button" disabled={Boolean(busy)} onClick={onVoice} aria-label={t.switchVoice}><Mic aria-hidden /></button>
+    </>}>
       <div className="messages" aria-live="polite">
         <p className="message ai">{t.chatHello}</p>
         {messages.map((m, i) => <p key={i} className={`message ${m.role}`} dir="auto">{m.text}</p>)}
@@ -101,8 +100,8 @@ export function ChatScreen({ messages, setMessages, emergency, setEmergency, new
       )}
       {!failure && !busy && waitingForAi && <button className="button" onClick={() => reply(messages)}>{t.retry}</button>}
 
-      {messages.some((m) => m.role === 'ai') && !busy && <button className="button" onClick={summarize}>{t.summary}</button>}
-      <p className="small">{t.aiNote}</p>
+      {messages.some((m) => m.role === 'ai') && !busy && <button className="button outline" onClick={summarize}>{t.summary}</button>}
+      <p className="small center">{t.aiNote}</p>
       <div ref={end} />
       <form className="composer" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} placeholder={t.messagePlaceholder} aria-label={t.message} dir="auto" />

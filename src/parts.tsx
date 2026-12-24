@@ -9,23 +9,16 @@ export function EmergencyBar() {
   const { t, country } = useApp();
   return (
     <footer className="emergency-bar">
-      <div className="call-row">
-        <a className="button call" href={`tel:${country.ambulance}`}>
-          <Phone aria-hidden />
-          <span>{t.callAmbulance}</span> <bdi>{country.ambulance}</bdi>
-        </a>
-        {country.other && (
-          <a className="button call-other" href={`tel:${country.other}`} aria-label={`${t.callAmbulance} ${country.other}`}>
-            <bdi>{country.other}</bdi>
-          </a>
-        )}
-      </div>
+      <a className="button call" href={`tel:${country.ambulance}`}>
+        <Phone aria-hidden />
+        <span>{t.callAmbulance}</span> <bdi>{country.ambulance}</bdi>
+      </a>
       <p>{country.code === 'XX' ? `${t.otherCountryNote} ${t.prototype}` : t.prototype}</p>
     </footer>
   );
 }
 
-export function Screen({ title, onBack, children }: { title: string; onBack?: () => void; children: ReactNode }) {
+export function Screen({ title, onBack, actions, children }: { title: string; onBack?: () => void; actions?: ReactNode; children: ReactNode }) {
   const { t } = useApp();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -43,6 +36,7 @@ export function Screen({ title, onBack, children }: { title: string; onBack?: ()
         <h1 ref={heading} tabIndex={-1}>
           {title}
         </h1>
+        {actions}
       </div>
       {children}
     </section>
@@ -58,11 +52,11 @@ export function Danger({ reason }: { reason?: string }) {
       </h2>
       {reason && <p dir="auto">{reason}</p>}
       <p>{t.dangerText}</p>
-      <a className="button call" href={`tel:${country.ambulance}`}>
-        <Phone aria-hidden />
-        <span>{t.callAmbulance}</span> <bdi>{country.ambulance}</bdi>
-      </a>
-      <p className="small">{t.prototype}</p>
+      {country.other && (
+        <p>
+          {t.orCall} <a href={`tel:${country.other}`}><bdi>{country.other}</bdi></a>
+        </p>
+      )}
     </div>
   );
 }
@@ -78,6 +72,15 @@ export function Advice({ heading = true }: { heading?: boolean }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+export function Details({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details>
+      <summary>{title}</summary>
+      <div className="stack">{children}</div>
+    </details>
   );
 }
 

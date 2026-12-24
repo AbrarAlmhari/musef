@@ -1,7 +1,8 @@
+import { MapPin } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useApp } from '../context';
 import type { Condition } from '../lib/types';
-import { ConditionQuestions, Danger, inDanger, Screen } from '../parts';
+import { ConditionQuestions, Danger, Details, inDanger, Screen } from '../parts';
 
 // Only exists in `npm run dev`. Production builds drop it completely.
 const RealCall = import.meta.env.DEV ? lazy(() => import('./RealCall')) : null;
@@ -50,28 +51,28 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
   return (
     <Screen title={t.callTitle} onBack={onBack}>
       {inDanger(condition) && <Danger />}
-      <ConditionQuestions value={condition} onChange={setCondition} />
-      <label className="field">
-        {t.sayProblem}
-        <input value={problem} maxLength={300} onChange={(e) => setProblem(e.target.value)} dir="auto" />
-      </label>
-      <label className="field">
-        {t.sayPlace}
-        <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} dir="auto" />
-      </label>
-      <button className="button" onClick={locate} disabled={locating === 'busy'}>{locating === 'busy' ? t.locating : t.showLocation}</button>
-      {locating === 'failed' && <p className="error" role="alert">{t.locationDenied}</p>}
-      <p className="small">{t.locationPrivacy}</p>
-
       <div className={`practice ${practice}`}>
         <strong>{t.simulated}</strong>
-        <p>{practice === 'done' ? t.practiceDone : t.simulatedText}</p>
-        <h2>{t.whatToSay}</h2>
         <p className="script">{script}</p>
+        <p className="small">{practice === 'done' ? t.practiceDone : t.simulatedText}</p>
       </div>
       <button className="button primary" onClick={() => setPractice(practice === 'running' ? 'done' : 'running')}>
         {practice === 'running' ? t.stopPractice : t.startPractice}
       </button>
+      <Details title={t.changeDetails}>
+        <label className="field">
+          {t.sayProblem}
+          <input value={problem} maxLength={300} onChange={(e) => setProblem(e.target.value)} dir="auto" />
+        </label>
+        <label className="field">
+          {t.sayPlace}
+          <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} dir="auto" />
+        </label>
+        <button className="text-button" onClick={locate} disabled={locating === 'busy'}><MapPin aria-hidden /> {locating === 'busy' ? t.locating : t.showLocation}</button>
+        {locating === 'failed' && <p className="error" role="alert">{t.locationDenied}</p>}
+        <p className="small">{t.locationPrivacy}</p>
+        <ConditionQuestions value={condition} onChange={setCondition} />
+      </Details>
       {RealCall && <Suspense><RealCall text={script} /></Suspense>}
 
       {phone && (

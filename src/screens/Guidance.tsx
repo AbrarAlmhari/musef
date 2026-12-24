@@ -1,10 +1,10 @@
-import { Replace, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, PhoneCall, Replace, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { failureCode, findAlternative, type Failure } from '../lib/api';
 import { addSaved } from '../lib/store';
 import type { Guidance } from '../lib/types';
-import { Danger, Screen } from '../parts';
+import { Danger, Details, Screen } from '../parts';
 
 interface Props {
   guidance: Guidance;
@@ -20,7 +20,11 @@ export function GuidanceScreen({ guidance: g, onBack, onChat, onCall }: Props) {
 
   if (step >= 0) return <Steps guidance={g} step={step} setStep={setStep} onDone={onBack} />;
   return (
-    <Screen title={g.title} onBack={onBack}>
+    <Screen title={g.title} onBack={onBack} actions={
+      <button className="icon-button" disabled={saved === true} onClick={() => setSaved(addSaved(g))} aria-label={saved ? t.savedDone : t.save}>
+        {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+      </button>
+    }>
       {g.urgency === 'emergency' ? <Danger reason={g.reason} /> : (
         <div className={`urgency ${g.urgency}`}>
           <strong>{t.urgency[g.urgency]}</strong>
@@ -28,26 +32,25 @@ export function GuidanceScreen({ guidance: g, onBack, onChat, onCall }: Props) {
         </div>
       )}
       <p>{g.summary}</p>
-      <dl className="answers">
-        <div><dt>{t.awake}</dt><dd>{t[g.awake]}</dd></div>
-        <div><dt>{t.breathing}</dt><dd>{t[g.breathing]}</dd></div>
-        <div><dt>{t.bleeding}</dt><dd>{t.bleedingValue[g.bleeding]}</dd></div>
-      </dl>
       {g.steps.length ? (
         <button className="button primary" onClick={() => setStep(0)}>{t.startSteps}</button>
       ) : (
         <>
-          <p className="notice">{t.noSteps}</p>
+          <p className="small">{t.noSteps}</p>
           <button className="button primary" onClick={onChat}>{t.continueChat}</button>
         </>
       )}
-      <List title={t.supplies} items={g.supplies} />
       <List title={t.getHelpIf} items={g.getHelpIf} />
-      <p className="small">{t.aiNote}</p>
-      <div className="pair">
-        <button className="button" disabled={saved === true} onClick={() => setSaved(addSaved(g))}>{saved ? t.savedDone : t.save}</button>
-        <button className="button" onClick={onCall}>{t.practice}</button>
-      </div>
+      <Details title={t.details}>
+        <dl className="answers">
+          <div><dt>{t.awake}</dt><dd>{t[g.awake]}</dd></div>
+          <div><dt>{t.breathing}</dt><dd>{t[g.breathing]}</dd></div>
+          <div><dt>{t.bleeding}</dt><dd>{t.bleedingValue[g.bleeding]}</dd></div>
+        </dl>
+        <List title={t.supplies} items={g.supplies} />
+        <button className="text-button" onClick={onCall}><PhoneCall aria-hidden /> {t.practice}</button>
+      </Details>
+      <p className="small center">{t.aiNote}</p>
       {saved === false && <p className="error" role="alert">{t.saveFailed}</p>}
     </Screen>
   );
@@ -115,12 +118,12 @@ function Steps({ guidance: g, step, setStep, onDone }: { guidance: Guidance; ste
       <p className="step-count" ref={heading} tabIndex={-1}>{t.step(step + 1, g.steps.length)}</p>
       <p className="step-text">{current}</p>
       <div className="step-tools">
-      <button className="button" onClick={read}>{speaking ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}{speaking ? t.stopReading : t.readAloud}</button>
-      {noVoice && <p className="small" role="status">{t.noVoiceForLanguage}</p>}
-      <button className="button" onClick={ask} disabled={Boolean(mine && !mine.text && !mine.failure)}>
-        <Replace aria-hidden />{mine && !mine.text && !mine.failure ? t.finding : t.missing}
-      </button>
+        <button className="text-button" onClick={read}>{speaking ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}{speaking ? t.stopReading : t.readAloud}</button>
+        <button className="text-button" onClick={ask} disabled={Boolean(mine && !mine.text && !mine.failure)}>
+          <Replace aria-hidden />{mine && !mine.text && !mine.failure ? t.finding : t.missing}
+        </button>
       </div>
+      {noVoice && <p className="small" role="status">{t.noVoiceForLanguage}</p>}
       {mine?.text && <div className="card" role="status"><h2>{t.alternative}</h2><p>{mine.text}</p><p className="small">{t.aiNote}</p></div>}
       {mine?.failure && <p className="error" role="alert">{t.failTitle}. {t.fail[mine.failure]}</p>}
       <div className="step-nav">

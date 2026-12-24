@@ -29,7 +29,7 @@ _To be added_
 - **Voice:** talk and hear the answer. If voice fails, the conversation continues in chat.
 - **Steps:** one at a time, with read aloud and household alternatives.
 - **Ambulance button:** opens the phone's dialer with the ambulance number for the chosen country.
-- **Practice call:** a clearly labelled simulation. Nobody is called.
+- **Practice call:** a clearly labelled simulation that rings, then says the condition and location aloud on the device. Nobody is called.
 - **Arabic and English**, with right-to-left layout and AI answers in the chosen language.
 - **General safety advice** that works without AI.
 

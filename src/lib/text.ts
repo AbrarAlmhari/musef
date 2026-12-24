@@ -1,5 +1,6 @@
 import type { Failure } from './api';
-import type { Lang } from './types';
+import type { CallLine } from './practice';
+import type { Answer, Lang } from './types';
 import type { VoiceEnd, VoiceState } from './voice';
 
 const en = {
@@ -16,11 +17,11 @@ const en = {
   beforeTitle: 'More about your data',
   mainFacts: [
     'This is a student project, not a medical service. The AI can be wrong.',
-    'Your photos, messages and voice are sent to Google Gemini, an AI service.',
-    'Do not share names, ID numbers, faces or private details.',
+    'The AI may save the photos, messages and voice you send.',
+    'Do not give it any sensitive information, such as names, ID numbers or faces.',
   ],
   before: [
-    'Google may keep what is sent, and people may review it.',
+    'The AI service is Google Gemini. Google may keep what is sent, and people may review it.',
     'Our server passes it on and does not store photos or chats. It counts visits to limit use.',
     'Settings and saved guidance stay in this browser.',
   ],
@@ -162,13 +163,30 @@ const en = {
   callTitle: 'Practise an ambulance call',
   simulated: 'SIMULATED CALL',
   simulatedText: 'Practice only. Nobody is being called.',
+  practiceIntro: 'Hear how a call goes: what happened, how the person is and where you are. You will be asked for your location so the call can say it.',
+  ringing: 'Ringing…',
+  operator: 'Operator (simulated)',
+  caller: 'You',
+  coords: (lat: string, lon: string) => `latitude ${lat}, longitude ${lon}`,
+  callLines: (p: { awake: Answer; breathing: Answer; problem: string; place: string; number: string }): CallLine[] => [
+    { who: 'operator', text: 'This is a practice call. What is the emergency?' },
+    { who: 'caller', text: `I need an ambulance. ${p.problem ? `What happened: ${p.problem}.` : 'I do not know exactly what happened.'}` },
+    { who: 'operator', text: 'Is the person awake? Are they breathing normally?' },
+    {
+      who: 'caller',
+      text: `${{ yes: 'The person is awake.', no: 'The person is not awake.', unknown: 'I do not know if the person is awake.' }[p.awake]} ${{ yes: 'They are breathing normally.', no: 'They are not breathing normally.', unknown: 'I do not know if they are breathing normally.' }[p.breathing]}`,
+    },
+    { who: 'operator', text: 'Where are you exactly?' },
+    { who: 'caller', text: p.place ? `My location is: ${p.place}.` : 'I do not know my exact location. I will look for a street name or a landmark.' },
+    { who: 'operator', text: `The practice call has ended. In a real emergency, call ${p.number} and stay on the line.` },
+  ],
   changeDetails: 'Change the details',
   sayProblem: 'What happened',
   sayPlace: 'Where you are',
   showLocation: 'Show my location',
   locating: 'Finding your location…',
   locationDenied: 'Location is not available. Tell the operator the address or a nearby landmark.',
-  locationPrivacy: 'Your location stays on this device.',
+  locationPrivacy: 'Your location stays on this device unless you share it yourself.',
   notDescribed: 'Not described yet',
   startPractice: 'Start simulated call',
   stopPractice: 'Stop simulation',
@@ -231,11 +249,11 @@ const ar: typeof en = {
   beforeTitle: 'المزيد عن بياناتك',
   mainFacts: [
     'هذا مشروع طلابي وليس خدمة طبية، وقد يخطئ الذكاء الاصطناعي.',
-    'تُرسل صورك ورسائلك وصوتك إلى Google Gemini، وهي خدمة ذكاء اصطناعي.',
-    'لا تشارك أسماء أو أرقام هوية أو وجوهًا أو تفاصيل خاصة.',
+    'قد يحفظ الذكاء الاصطناعي ما ترسله من صور ورسائل وصوت.',
+    'لا تعطه أي معلومات حساسة، مثل الأسماء أو أرقام الهوية أو الوجوه.',
   ],
   before: [
-    'قد تحتفظ Google بما يُرسل إليها، وقد يراجعه أشخاص.',
+    'خدمة الذكاء الاصطناعي هي Google Gemini. قد تحتفظ Google بما يُرسل إليها، وقد يراجعه أشخاص.',
     'خادمنا يمرّر المحتوى فقط ولا يخزّن الصور أو المحادثات. ويعدّ مرات الاستخدام لتطبيق الحدود.',
     'تبقى الإعدادات والإرشادات المحفوظة في هذا المتصفح.',
   ],
@@ -377,13 +395,30 @@ const ar: typeof en = {
   callTitle: 'تدرّب على مكالمة إسعاف',
   simulated: 'مكالمة محاكاة',
   simulatedText: 'للتدريب فقط. لا يجري الاتصال بأحد.',
+  practiceIntro: 'استمع إلى مثال لمكالمة إسعاف: ماذا حدث، وحالة الشخص، ومكانك. سيُطلب إذن الموقع حتى تذكره المكالمة.',
+  ringing: 'يرنّ…',
+  operator: 'موظف الإسعاف (محاكاة)',
+  caller: 'أنت',
+  coords: (lat, lon) => `خط العرض ${lat}، خط الطول ${lon}`,
+  callLines: (p) => [
+    { who: 'operator', text: 'هذه مكالمة تدريبية. ما الحالة الطارئة؟' },
+    { who: 'caller', text: `أحتاج إلى سيارة إسعاف. ${p.problem ? `ماذا حدث: ${p.problem}.` : 'لا أعرف بالضبط ماذا حدث.'}` },
+    { who: 'operator', text: 'هل الشخص واعٍ؟ وهل يتنفس بشكل طبيعي؟' },
+    {
+      who: 'caller',
+      text: `${{ yes: 'الشخص واعٍ.', no: 'الشخص غير واعٍ.', unknown: 'لا أعرف إن كان الشخص واعيًا.' }[p.awake]} ${{ yes: 'ويتنفس بشكل طبيعي.', no: 'ولا يتنفس بشكل طبيعي.', unknown: 'ولا أعرف إن كان يتنفس بشكل طبيعي.' }[p.breathing]}`,
+    },
+    { who: 'operator', text: 'أين أنتم بالضبط؟' },
+    { who: 'caller', text: p.place ? `موقعي: ${p.place}.` : 'لا أعرف موقعي بالضبط. سأبحث عن اسم الشارع أو أقرب معلم.' },
+    { who: 'operator', text: `انتهت المكالمة التدريبية. في الحالة الحقيقية، اتصل على ${p.number} وابقَ على الخط.` },
+  ],
   changeDetails: 'تعديل التفاصيل',
   sayProblem: 'ماذا حدث',
   sayPlace: 'أين أنت',
   showLocation: 'اعرض موقعي',
   locating: 'جارٍ تحديد موقعك…',
   locationDenied: 'الموقع غير متاح. أخبر المسعف بالعنوان أو بأقرب معلم.',
-  locationPrivacy: 'يبقى موقعك على هذا الجهاز.',
+  locationPrivacy: 'يبقى موقعك على هذا الجهاز إلا إذا شاركته بنفسك.',
   notDescribed: 'لم يوصف بعد',
   startPractice: 'ابدأ مكالمة المحاكاة',
   stopPractice: 'أوقف المحاكاة',

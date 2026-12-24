@@ -1,6 +1,7 @@
-import { MapPin } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { MapPin, Phone, PhoneOff } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
+import { PracticeCall, type CallLine } from '../lib/practice';
 import type { Condition } from '../lib/types';
 import { ConditionQuestions, Danger, Details, inDanger, Screen } from '../parts';
 
@@ -15,36 +16,87 @@ interface Props {
 }
 
 export function CallScreen({ problem: first, condition, setCondition, onBack }: Props) {
-  const { t, settings } = useApp();
+  const { t, settings, country } = useApp();
   const [problem, setProblem] = useState(first);
   const [place, setPlace] = useState('');
   const [locating, setLocating] = useState<'' | 'busy' | 'failed'>('');
-  const [practice, setPractice] = useState<'' | 'running' | 'done'>('');
+  const [coords, setCoords] = useState<{ lat: string; lon: string } | null>(null);
+  const [practice, setPractice] = useState<'' | 'ringing' | 'talking' | 'done'>('');
+  const [lines, setLines] = useState<CallLine[]>([]);
+  const [silent, setSilent] = useState(false);
+  const call = useRef<PracticeCall | null>(null);
+  const last = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (practice !== 'running') return;
-    const timer = setTimeout(() => setPractice('done'), 12_000);
-    return () => clearTimeout(timer);
-  }, [practice]);
+    window.speechSynthesis?.getVoices(); // the first call only starts loading them
+    // Leaving, or tapping a real phone link, must silence the practice call at once.
+    const stop = () => call.current?.stop();
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as Element).closest?.('a[href^="tel:"]')) hangUp();
+    };
+    window.addEventListener('pagehide', stop);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('pagehide', stop);
+      document.removeEventListener('click', onClick, true);
+      stop();
+      call.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (lines.length) last.current?.scrollIntoView({ block: 'nearest' });
+  }, [lines]);
 
-  const locate = () => {
-    if (!navigator.geolocation) return setLocating('failed');
-    setLocating('busy');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setPlace(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
-        setLocating('');
-      },
-      () => setLocating('failed'),
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
+  const locate = () =>
+    new Promise<{ lat: string; lon: string } | null>((resolve) => {
+      const failed = () => {
+        setLocating('failed');
+        resolve(null);
+      };
+      if (!navigator.geolocation) return failed();
+      setLocating('busy');
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const found = { lat: position.coords.latitude.toFixed(5), lon: position.coords.longitude.toFixed(5) };
+          setCoords(found);
+          setLocating('');
+          resolve(found);
+        },
+        failed,
+        { enableHighAccuracy: true, timeout: 15_000 },
+      );
+    });
+
+  const describePlace = (at: typeof coords) => [place.trim(), at && t.coords(at.lat, at.lon)].filter(Boolean).join(settings.lang === 'ar' ? '، ' : ', ');
+
+  const hangUp = () => {
+    if (!call.current) return;
+    call.current.stop();
+    call.current = null;
+    setPractice('done');
   };
+  const start = async () => {
+    const next = new PracticeCall(settings.lang);
+    call.current = next;
+    setLines([]);
+    setPractice('ringing');
+    const [at] = await Promise.all([coords ?? locate(), next.ring()]);
+    if (call.current !== next) return; // stopped while ringing
+    const all = t.callLines({ ...condition, problem: problem.trim(), place: describePlace(at), number: country.ambulance });
+    setSilent(!next.hasVoice);
+    setPractice('talking');
+    if (await next.play(all, (count) => setLines(all.slice(0, count)))) {
+      call.current = null;
+      setPractice('done');
+    }
+  };
+  const running = practice === 'ringing' || practice === 'talking';
 
   const script = t.script({
     problem: problem.trim() || t.notDescribed,
     awake: t[condition.awake],
     breathing: t[condition.breathing],
-    place: place.trim() || t.unknown,
+    place: describePlace(coords) || t.unknown,
   });
   const phone = settings.contactPhone.replace(/[^\d+]/g, '');
 
@@ -53,11 +105,24 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
       {inDanger(condition) && <Danger />}
       <div className={`practice ${practice}`}>
         <strong>{t.simulated}</strong>
-        <p className="script">{script}</p>
+        {practice === '' && <p>{t.practiceIntro}</p>}
+        {practice === 'ringing' && <p role="status">{locating === 'busy' ? t.locating : t.ringing}</p>}
+        {lines.length > 0 && (
+          <div className="messages">
+            {lines.map((line, i) => (
+              <div key={i} ref={i === lines.length - 1 ? last : undefined} className={`message ${line.who === 'caller' ? 'user' : 'ai'}`}>
+                <span className="small">{line.who === 'caller' ? t.caller : t.operator}</span>
+                <p>{line.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {silent && lines.length > 0 && <p className="small">{t.noVoiceForLanguage}</p>}
         <p className="small">{practice === 'done' ? t.practiceDone : t.simulatedText}</p>
       </div>
-      <button className="button primary" onClick={() => setPractice(practice === 'running' ? 'done' : 'running')}>
-        {practice === 'running' ? t.stopPractice : t.startPractice}
+      <button className={`button primary ${running ? 'stay' : ''}`} onClick={running ? hangUp : start}>
+        {running ? <PhoneOff aria-hidden /> : <Phone aria-hidden />}
+        {running ? t.stopPractice : t.startPractice}
       </button>
       <Details title={t.changeDetails}>
         <label className="field">
@@ -68,7 +133,8 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
           {t.sayPlace}
           <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} dir="auto" />
         </label>
-        <button className="text-button" onClick={locate} disabled={locating === 'busy'}><MapPin aria-hidden /> {locating === 'busy' ? t.locating : t.showLocation}</button>
+        <button className="text-button" onClick={() => void locate()} disabled={locating === 'busy'}><MapPin aria-hidden /> {locating === 'busy' ? t.locating : t.showLocation}</button>
+        {coords && <p className="small coords">{t.coords(coords.lat, coords.lon)}</p>}
         {locating === 'failed' && <p className="error" role="alert">{t.locationDenied}</p>}
         <p className="small">{t.locationPrivacy}</p>
         <ConditionQuestions value={condition} onChange={setCondition} />

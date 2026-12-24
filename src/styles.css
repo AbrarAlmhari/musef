@@ -150,6 +150,10 @@ li::marker { color: var(--green); }
 
 /* Dashed, so practice never looks like a real call */
 .practice { border: 2px dashed var(--edge); }
+/* The stop button stays in view while the conversation grows. */
+.button.stay { position: sticky; bottom: -0.75rem; }
+.practice .message { scroll-margin: 1rem 0 6rem; }
+.practice .message.ai { background: var(--page); }
 .practice > strong { font-weight: 600; color: var(--green); }
 
 .emergency-bar { padding: 0.75rem 1.25rem calc(0.5rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); text-align: center; }

@@ -66,13 +66,20 @@ describe('ambulance numbers', () => {
 describe('text', () => {
   const flat = (value: unknown, path = ''): [string, string][] =>
     typeof value === 'function'
-      ? [[path, String(value(...(path.endsWith('script') ? [{ awake: '', breathing: '', problem: '', place: '' }] : [1, 2])))]]
+      ? [[path, JSON.stringify(value(...(/script|callLines/.test(path) ? [{ awake: 'no', breathing: 'unknown', problem: 'fall', place: 'x', number: '997' }] : [1, 2])))]]
       : typeof value === 'object'
         ? Object.entries(value as object).flatMap(([k, v]) => flat(v, `${path}.${k}`))
         : [[path, String(value)]];
 
   it('has the same entries in both languages', () => {
     expect(flat(texts.ar).map(([k]) => k)).toEqual(flat(texts.en).map(([k]) => k));
+  });
+  it('says the real answers and place in the practice call, and never guesses', () => {
+    const said = (t: typeof texts.en, p: object) =>
+      t.callLines({ awake: 'unknown', breathing: 'unknown', problem: '', place: '', number: '997', ...p }).map((l) => l.text).join(' ');
+    expect(said(texts.ar, { awake: 'no', breathing: 'no', problem: 'وقعت', place: 'الدمام' })).toMatch(/وقعت.*غير واعٍ.*ولا يتنفس.*الدمام.*997/);
+    expect(said(texts.en, { awake: 'yes', breathing: 'no' })).toMatch(/is awake.*not breathing normally.*do not know my exact location/);
+    expect(said(texts.en, {})).toMatch(/do not know if the person is awake.*do not know if they are breathing/);
   });
   it('makes no false claims and has no old names', () => {
     const all = [...flat(texts.en), ...flat(texts.ar)].map(([, v]) => v).join('\n');

@@ -75,7 +75,7 @@ export function App() {
     <Context.Provider value={context}>
       <header className="top">
         <button className="brand" onClick={home}>
-          <img src="/icon.svg" alt="" width="32" height="32" /> {t.name}
+          <img src={`/logo-${settings.lang}.svg`} alt={t.name} width="101" height="28" />
         </button>
         <div>
           <button className="text-button" lang={settings.lang === 'ar' ? 'en' : 'ar'} onClick={() => context.change({ lang: settings.lang === 'ar' ? 'en' : 'ar' })}>

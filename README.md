@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-white.svg">
+  <img src="public/logo-en.svg" alt="Musef" height="64">
+</picture>
+
 # مُسعف (Musef)
 
 A student prototype that explains general first-aid steps from a photo, a chat or a voice conversation, in Arabic and English.

@@ -5,7 +5,7 @@
 :root {
   --page: #f7f8fa;
   --surface: #ffffff;
-  --ink: #1c2733;
+  --ink: #0c2b22;
   --muted: #5b6875;
   --line: #e4e8ec;
   --edge: #84909c;
@@ -44,8 +44,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .top { display: flex; justify-content: space-between; align-items: center; padding: calc(0.25rem + env(safe-area-inset-top)) 1.25rem 0.25rem; background: var(--surface); border-bottom: 1px solid var(--line); }
 .top > div { display: flex; align-items: center; margin-inline-end: -0.75rem; }
-.brand { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0; border: 0; background: none; font-size: 1.125rem; font-weight: 700; cursor: pointer; }
-.brand img { width: 28px; height: 28px; }
+.brand { display: flex; align-items: center; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer; }
+.brand img { display: block; width: auto; height: 30px; }
 .icon-button { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .icon-button svg { width: 22px; height: 22px; }
 .icon-button.filled { background: var(--green); color: #fff; }

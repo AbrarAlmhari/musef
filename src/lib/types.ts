@@ -1,8 +1,11 @@
 import type { Answer, Lang } from '../../server/schemas';
+import type { CallLine } from './practice';
 
 export type { Answer, Lang };
 export type Urgency = 'emergency' | 'see_doctor' | 'home_care' | 'unclear';
 export type Age = '' | 'child' | 'teen' | 'adult' | 'older';
+
+export type Gender = '' | 'female' | 'male';
 
 export interface Settings {
   lang: Lang;
@@ -10,7 +13,14 @@ export interface Settings {
   agreed: boolean;
   age: Age;
   health: string;
-  /** Stays in this browser. Never sent to the server or the AI. */
+  medications: string;
+  /** Everything below stays in this browser. It is never sent to the server or the AI. */
+  name: string;
+  photo: string;
+  gender: Gender;
+  address: string;
+  /** Whether to keep a history in this browser. */
+  history: boolean;
   contactName: string;
   contactPhone: string;
 }
@@ -36,4 +46,20 @@ export interface Guidance extends Condition {
   steps: string[];
   supplies: string[];
   getHelpIf: string[];
+}
+
+export type RecordKind = 'photo' | 'chat' | 'voice' | 'call';
+
+/** One entry in the history on this device. */
+export interface Record {
+  id: string;
+  date: string;
+  kind: RecordKind;
+  title: string;
+  photo?: string;
+  note?: string;
+  messages?: Message[];
+  guidance?: Guidance;
+  /** What was said in a practice call. */
+  lines?: CallLine[];
 }

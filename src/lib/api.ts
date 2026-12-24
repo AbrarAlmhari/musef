@@ -28,7 +28,11 @@ async function call<T>(path: string, method: string, body?: unknown): Promise<T>
   return data as T;
 }
 
-const about = ({ age, health }: Settings) => (age || health ? { age, health } : undefined);
+/** The only profile details that leave this browser. */
+export const about = ({ age, health, medications }: Settings) => {
+  const notes = [health.trim(), medications.trim() && `Medications: ${medications.trim()}`].filter(Boolean).join('. ').slice(0, 400);
+  return age || notes ? { age, health: notes } : undefined;
+};
 
 /** Keeps the latest messages. The first one must be from the user. */
 export function forServer(messages: Message[]): Message[] {

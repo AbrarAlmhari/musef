@@ -10,7 +10,7 @@ interface Props {
   condition: Condition;
   setCondition(value: Condition): void;
   onBack(): void;
-  onResult(result: Guidance): void;
+  onResult(result: Guidance, photo: string, note: string): void;
   onChat(): void;
   onLockOut(): void;
 }
@@ -75,7 +75,7 @@ export function PhotoScreen({ condition, setCondition, onBack, onResult, onChat,
     setFailure(null);
     try {
       const result = await analyzePhoto(photo, note, condition, settings);
-      if (mounted.current) onResult(result);
+      if (mounted.current) onResult(result, photo, note.trim());
     } catch (error) {
       if (!mounted.current) return;
       const code = failureCode(error);

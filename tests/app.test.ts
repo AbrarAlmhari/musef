@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callsEnabled, escapeXml, startCall, twiml } from '../local/calls';
-import { forServer } from '../src/lib/api';
+import { about, forServer } from '../src/lib/api';
 import { COUNTRIES, findCountry } from '../src/lib/countries';
-import { addSaved, deleteEverything, loadSaved, loadSettings, saveSettings } from '../src/lib/store';
+import { deleteEverything, historyAsText, loadHistory, loadSettings, saveSettings, saveToHistory } from '../src/lib/store';
 import { texts } from '../src/lib/text';
-import type { Guidance } from '../src/lib/types';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -83,7 +82,7 @@ describe('text', () => {
   });
   it('makes no false claims and has no old names', () => {
     const all = [...flat(texts.en), ...flat(texts.ar)].map(([, v]) => v).join('\n');
-    expect(all).not.toMatch(/dispatched|confirmed|transmission|confidence|national emergency|first aid ai|aidmergency|emergency response system/i);
+    expect(all).not.toMatch(/dispatched|confirmed|transmission|confidence|national emergency|first aid ai|aidmergency|emergency response system|gemini|google/i);
   });
 });
 
@@ -101,16 +100,37 @@ describe('browser data', () => {
   it('deletes everything, including data left by the old version', () => {
     localStorage.setItem('firstaid_ai_user_profile', '{"id_number":"1"}');
     saveSettings({ ...loadSettings(), agreed: true });
-    addSaved({ title: 'x' } as Guidance);
-    expect(loadSaved()).toHaveLength(1);
+    saveToHistory({ id: 'a', kind: 'chat', title: 'x' });
+    expect(loadHistory()).toHaveLength(1);
     expect(deleteEverything()).toBe(true);
     expect((localStorage as unknown as { size: number }).size).toBe(0);
   });
   it('survives damaged data', () => {
     localStorage.setItem('musef.settings', '{oops');
-    localStorage.setItem('musef.saved', '{"a":1}');
+    localStorage.setItem('musef.history', '{"a":1}');
     expect(loadSettings().country).toBe('SA');
-    expect(loadSaved()).toEqual([]);
+    expect(loadHistory()).toEqual([]);
+  });
+  it('updates one conversation instead of adding copies, and keeps guidance saved before', () => {
+    localStorage.setItem('musef.saved', JSON.stringify([{ id: 'old', date: '2026-01-01T00:00:00Z', guidance: { title: 'Burn', urgency: 'home_care', reason: '', summary: '', steps: ['Cool it'] } }]));
+    saveToHistory({ id: 'c', kind: 'chat', title: 'cut', messages: [{ role: 'user', text: 'cut' }] });
+    saveToHistory({ id: 'c', kind: 'chat', title: 'cut', messages: [{ role: 'user', text: 'cut' }, { role: 'ai', text: 'press' }] });
+    expect(loadHistory().map((r) => [r.id, r.title, r.messages?.length])).toEqual([['c', 'cut', 2], ['old', 'Burn', undefined]]);
+    expect(historyAsText(loadHistory(), texts.en, (d) => d)).toContain('Musef: press');
+  });
+  it('drops the oldest photos first when the browser is full', () => {
+    const set = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = (k, v) => {
+      if (v.length > 2500) throw new Error('full');
+      set(k, v);
+    };
+    for (const id of ['1', '2', '3', '4']) expect(saveToHistory({ id, kind: 'photo', title: id, photo: 'p'.repeat(900) })).toBe(true);
+    expect(loadHistory().map((r) => [r.id, Boolean(r.photo)])).toEqual([['4', true], ['3', true], ['2', false], ['1', false]]);
+  });
+  it('sends only age and health details to the AI, never the rest of the profile', () => {
+    const me = { ...loadSettings(), age: 'adult' as const, health: 'asthma', medications: 'inhaler', name: 'NAME', address: 'STREET', contactPhone: 'PHONE', photo: 'FACE' };
+    expect(about(me)).toEqual({ age: 'adult', health: 'asthma. Medications: inhaler' });
+    expect(about({ ...me, health: 'x'.repeat(400) })!.health).toHaveLength(400);
   });
 });
 

@@ -1,4 +1,4 @@
-import { MapPin, Phone, PhoneOff } from 'lucide-react';
+import { House, MapPin, Phone, PhoneOff } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { PracticeCall, type CallLine } from '../lib/practice';
@@ -12,10 +12,12 @@ interface Props {
   problem: string;
   condition: Condition;
   setCondition(value: Condition): void;
+  /** What was said, for the history. */
+  onEnded(lines: CallLine[], problem: string): void;
   onBack(): void;
 }
 
-export function CallScreen({ problem: first, condition, setCondition, onBack }: Props) {
+export function CallScreen({ problem: first, condition, setCondition, onEnded, onBack }: Props) {
   const { t, settings, country } = useApp();
   const [problem, setProblem] = useState(first);
   const [place, setPlace] = useState('');
@@ -25,12 +27,14 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
   const [lines, setLines] = useState<CallLine[]>([]);
   const [silent, setSilent] = useState(false);
   const call = useRef<PracticeCall | null>(null);
+  const said = useRef<CallLine[]>([]);
+  const topic = useRef('');
   const last = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     window.speechSynthesis?.getVoices(); // the first call only starts loading them
     // Leaving, or tapping a real phone link, must silence the practice call at once.
-    const stop = () => call.current?.stop();
+    const stop = () => hangUp();
     const onClick = (event: MouseEvent) => {
       if ((event.target as Element).closest?.('a[href^="tel:"]')) hangUp();
     };
@@ -40,7 +44,6 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
       window.removeEventListener('pagehide', stop);
       document.removeEventListener('click', onClick, true);
       stop();
-      call.current = null;
     };
   }, []);
   useEffect(() => {
@@ -69,14 +72,20 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
 
   const describePlace = (at: typeof coords) => [place.trim(), at && t.coords(at.lat, at.lon)].filter(Boolean).join(settings.lang === 'ar' ? '، ' : ', ');
 
+  const ended = () => {
+    call.current = null;
+    setPractice('done');
+    if (said.current.length) onEnded(said.current, topic.current);
+    said.current = [];
+  };
   const hangUp = () => {
     if (!call.current) return;
     call.current.stop();
-    call.current = null;
-    setPractice('done');
+    ended();
   };
   const start = async () => {
     const next = new PracticeCall(settings.lang);
+    topic.current = problem.trim();
     call.current = next;
     setLines([]);
     setPractice('ringing');
@@ -85,10 +94,7 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
     const all = t.callLines({ ...condition, problem: problem.trim(), place: describePlace(at), number: country.ambulance });
     setSilent(!next.hasVoice);
     setPractice('talking');
-    if (await next.play(all, (count) => setLines(all.slice(0, count)))) {
-      call.current = null;
-      setPractice('done');
-    }
+    if (await next.play(all, (count) => setLines((said.current = all.slice(0, count))))) ended();
   };
   const running = practice === 'ringing' || practice === 'talking';
 
@@ -133,6 +139,7 @@ export function CallScreen({ problem: first, condition, setCondition, onBack }: 
           {t.sayPlace}
           <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} dir="auto" />
         </label>
+        {settings.address.trim() && <button className="text-button" onClick={() => setPlace(settings.address.trim())}><House aria-hidden /> {t.useAddress}</button>}
         <button className="text-button" onClick={() => void locate()} disabled={locating === 'busy'}><MapPin aria-hidden /> {locating === 'busy' ? t.locating : t.showLocation}</button>
         {coords && <p className="small coords">{t.coords(coords.lat, coords.lon)}</p>}
         {locating === 'failed' && <p className="error" role="alert">{t.locationDenied}</p>}

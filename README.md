@@ -30,6 +30,8 @@ _To be added_
 - **Steps:** one at a time, with read aloud and household alternatives.
 - **Ambulance button:** opens the phone's dialer with the ambulance number for the chosen country.
 - **Practice call:** a clearly labelled simulation that rings, then says the condition and location aloud on the device. Nobody is called.
+- **History:** photos, results, written conversations and practice calls are saved on the device. They can be searched, continued, downloaded, deleted or turned off.
+- **Profile:** optional name, photo, health notes, medications, address and personal contact.
 - **Arabic and English**, with right-to-left layout and AI answers in the chosen language.
 - **General safety advice** that works without AI.
 
@@ -44,7 +46,8 @@ _To be added_
 - Photos, messages and voice are sent to Google Gemini. Google may keep and review them, depending on the Gemini plan.
 - The Musef server passes photos and chats on without storing or logging them. Voice goes from the browser straight to Google.
 - To limit use, the server counts visits under a scrambled ID that changes daily.
-- Settings and saved guidance stay in the browser. "Delete my data" removes them.
+- The profile, settings and history stay in the browser. Only the age group, allergies, conditions and medications are sent to the AI, with the user's questions. Voice sound is not recorded.
+- History can be turned off, and "Delete my data" removes everything saved in the browser.
 
 ## Tech
 

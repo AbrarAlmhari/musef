@@ -1,4 +1,4 @@
-import { Bookmark, Camera, ChevronRight, HeartPulse, MessageCircle, Mic, PhoneCall, type LucideIcon } from 'lucide-react';
+import { Camera, ChevronRight, HeartPulse, History, MessageCircle, Mic, PhoneCall, UserRound, type LucideIcon } from 'lucide-react';
 import type { Page } from '../App';
 import { useApp } from '../context';
 import { Screen } from '../parts';
@@ -28,7 +28,8 @@ export function HomeScreen({ go }: { go(page: Page): void }) {
       <div className="rows">
         {row('advice', t.general, HeartPulse)}
         {row('call', t.practice, PhoneCall)}
-        {row('saved', t.saved, Bookmark)}
+        {row('history', t.history, History)}
+        {row('profile', t.profile, UserRound)}
       </div>
     </Screen>
   );

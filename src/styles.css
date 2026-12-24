@@ -80,6 +80,21 @@ button:disabled { opacity: 0.5; cursor: default; }
 .row span { flex: 1; }
 .row .chevron { width: 18px; color: var(--muted); }
 
+/* History and profile */
+.thumb { display: grid; place-items: center; flex: none !important; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--green-pale); }
+.row-text { min-width: 0; display: grid; }
+.row-text strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--green); background: var(--green-pale); color: #075b44; font-weight: 600; }
+.empty { padding: 2rem 0; text-align: center; color: var(--muted); }
+.block { display: block; margin-top: 0.25rem; }
+.profile-photo { display: flex; align-items: center; gap: 0.5rem; }
+.profile-photo img, .profile-photo > span { flex: none; width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+.profile-photo > span { display: grid; place-items: center; background: var(--green-pale); color: var(--green); }
+.profile-photo svg { width: 36px; height: 36px; stroke-width: 1.5; }
+.profile-photo div { display: flex; flex-wrap: wrap; }
+
 /* Details that stay closed until wanted */
 summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0.5rem 1rem; font-weight: 500; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }

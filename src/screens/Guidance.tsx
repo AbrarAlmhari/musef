@@ -1,8 +1,7 @@
-import { Bookmark, BookmarkCheck, PhoneCall, Replace, Volume2, VolumeX } from 'lucide-react';
+import { PhoneCall, Replace, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { failureCode, findAlternative, type Failure } from '../lib/api';
-import { addSaved } from '../lib/store';
 import type { Guidance } from '../lib/types';
 import { Danger, Details, Screen } from '../parts';
 
@@ -16,15 +15,10 @@ interface Props {
 export function GuidanceScreen({ guidance: g, onBack, onChat, onCall }: Props) {
   const { t } = useApp();
   const [step, setStep] = useState(-1);
-  const [saved, setSaved] = useState<boolean | null>(null);
 
   if (step >= 0) return <Steps guidance={g} step={step} setStep={setStep} onDone={onBack} />;
   return (
-    <Screen title={g.title} onBack={onBack} actions={
-      <button className="icon-button" disabled={saved === true} onClick={() => setSaved(addSaved(g))} aria-label={saved ? t.savedDone : t.save}>
-        {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
-      </button>
-    }>
+    <Screen title={g.title} onBack={onBack}>
       {g.urgency === 'emergency' ? <Danger reason={g.reason} /> : (
         <div className={`urgency ${g.urgency}`}>
           <strong>{t.urgency[g.urgency]}</strong>
@@ -51,7 +45,6 @@ export function GuidanceScreen({ guidance: g, onBack, onChat, onCall }: Props) {
         <button className="text-button" onClick={onCall}><PhoneCall aria-hidden /> {t.practice}</button>
       </Details>
       <p className="small center">{t.aiNote}</p>
-      {saved === false && <p className="error" role="alert">{t.saveFailed}</p>}
     </Screen>
   );
 }
